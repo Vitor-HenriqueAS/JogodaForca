@@ -6,9 +6,14 @@ const DURACAO = 60 * 3 // 3 minutos, em segundos
 const SEM_REPETIR = 20 // quantas palavras recentes não voltam a ser sorteadas
 const CHAVE_TEMA = "forca:tema"
 const CHAVE_SOM = "forca:som"
+const CHAVE_ESCOLHA = "forca:escolha"
+const ALEATORIO = "" // valor da escolha "Aleatório"
 
 // ELEMENTOS
 const elTema = document.getElementById("tema")
+const elTemaRotulo = document.getElementById("temaRotulo")
+const elTemaAtual = document.getElementById("temaAtual")
+const elEscolha = document.getElementById("escolhaTema")
 const elTemaIcone = document.getElementById("temaIcone")
 const elTamanho = document.getElementById("tamanho")
 const elPalavra = document.getElementById("quantLetra")
@@ -43,6 +48,10 @@ function salvar(chave, valor) {
 
 let somLigado = ler(CHAVE_SOM) !== "off"
 
+// Tema escolhido para as próximas palavras (só aceita um tema que existe)
+let escolha = ler(CHAVE_ESCOLHA)
+if (!Object.hasOwn(TEMAS, escolha)) escolha = ALEATORIO
+
 /**
  * Tira os acentos e o cedilha: "AÇAÍ" -> "ACAI"
  * @param {string} texto
@@ -53,11 +62,11 @@ function normalizar(texto) {
 }
 
 /**
- * Escolhe um tema e uma palavra, evitando repetir as últimas sorteadas
+ * Escolhe uma palavra do tema escolhido (ou de um tema aleatório), evitando repetir as últimas sorteadas
  * @returns {{tema: string, icone: string, palavra: string}}
  */
 function sortearPalavra() {
-    const nomes = Object.keys(TEMAS)
+    const nomes = escolha ? [escolha] : Object.keys(TEMAS)
     let tema, escolhida
     do {
         tema = nomes[Math.floor(Math.random() * nomes.length)]
@@ -172,6 +181,42 @@ function criarTeclado() {
 }
 
 /**
+ * Monta os botões de escolha de tema: "Aleatório" e um para cada tema
+ */
+function criarEscolhaTema() {
+    const opcoes = [[ALEATORIO, "🎲", "Aleatório"], ...Object.entries(TEMAS).map(([nome, { icone }]) => [nome, icone, nome])]
+    for (const [valor, icone, rotulo] of opcoes) {
+        const botao = document.createElement("button")
+        botao.type = "button"
+        botao.className = "chip"
+        botao.dataset.escolha = valor
+        const spanIcone = document.createElement("span")
+        spanIcone.setAttribute("aria-hidden", "true")
+        spanIcone.textContent = icone
+        botao.append(spanIcone, " " + rotulo[0] + rotulo.slice(1).toLowerCase()) // "Comida e bebida"
+        elEscolha.appendChild(botao)
+    }
+    marcarEscolha()
+}
+
+function marcarEscolha() {
+    elEscolha.querySelectorAll(".chip").forEach(botao => {
+        botao.setAttribute("aria-pressed", String(botao.dataset.escolha === escolha))
+    })
+}
+
+/**
+ * Antes da partida mostra a escolha de tema; durante, o tema sorteado
+ * @param {boolean} jogando
+ */
+function mostrarCardTema(jogando) {
+    elEscolha.hidden = jogando
+    elTemaAtual.hidden = !jogando
+    elTamanho.hidden = !jogando
+    elTemaRotulo.textContent = jogando ? "Tema da palavra" : "Escolha o tema"
+}
+
+/**
  * Mostra a palavra: um espaço sublinhado por letra, preenchido quando ela é descoberta
  * @param {boolean[]} [faltavam] - posições que o jogador não descobriu (no fim da partida)
  */
@@ -213,6 +258,7 @@ function comeca() {
     elTema.textContent = sorteio.tema
     elTemaIcone.textContent = sorteio.icone
     elTamanho.textContent = `${palavra.length} letras`
+    mostrarCardTema(true)
     mostrarPalavra()
     mostrarForca()
     elAnuncio.textContent = `Nova palavra com ${palavra.length} letras. Tema: ${sorteio.tema}.`
@@ -343,6 +389,8 @@ function fimDeJogo(titulo, tipo, detalhe) {
     elResultado.hidden = false
 
     elTeclado.hidden = true
+    mostrarCardTema(false)
+    elTemaRotulo.textContent = "Escolha o tema da próxima palavra"
     btnComeca.textContent = "JOGAR DE NOVO"
     btnComeca.hidden = false
     btnComeca.focus()
@@ -382,6 +430,7 @@ function aplicarSom() {
 
 // EVENTOS
 criarTeclado()
+criarEscolhaTema()
 elTeclado.hidden = true
 aplicarTema(document.documentElement.dataset.theme)
 aplicarSom()
@@ -406,6 +455,14 @@ document.addEventListener("keydown", evento => {
 })
 
 btnComeca.addEventListener("click", comeca)
+
+elEscolha.addEventListener("click", evento => {
+    const botao = evento.target.closest(".chip")
+    if (!botao) return
+    escolha = botao.dataset.escolha
+    salvar(CHAVE_ESCOLHA, escolha)
+    marcarEscolha()
+})
 
 btnTema.addEventListener("click", () => {
     const tema = document.documentElement.dataset.theme == "escuro" ? "claro" : "escuro"

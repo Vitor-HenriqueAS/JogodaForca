@@ -21,7 +21,7 @@ O jogo tem 6 tentativas/vidas e 3 minutos para acertar a palavra misteriosa, al�
 
 Dá para jogar clicando nas letras ou pelo teclado do computador (Enter começa uma partida nova). As palavras têm acento: escolher A revela Á, Ã e Â, e C revela Ç. A cada erro, uma parte do boneco aparece na forca, e o tema escolhido fica salvo no navegador.
 
-São mais de 300 palavras em 8 temas (fruta, objeto, animal, comida e bebida, país, profissão, esporte e instrumento musical), e as últimas 20 sorteadas não se repetem. As teclas da tela têm profundidade e um som de clique, que pode ser desligado no botão de som do topo.
+São mais de 300 palavras em 8 temas (fruta, objeto, animal, comida e bebida, país, profissão, esporte e instrumento musical), e as últimas 20 sorteadas não se repetem. Antes de começar, dá para escolher o tema ou deixar no aleatório, e a escolha fica salva. As teclas da tela têm profundidade e um som de clique, que pode ser desligado no botão de som do topo.
 </p>
 
 ## Aplicação

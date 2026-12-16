@@ -40,14 +40,16 @@
     </header>
 
     <main class="jogo">
-        <!-- TEMA: fica em destaque, antes da palavra -->
+        <!-- TEMA: antes da partida, a escolha do tema; durante, o tema sorteado em destaque -->
         <section class="tema-card" aria-labelledby="temaRotulo">
-            <p id="temaRotulo" class="tema-rotulo">Tema da palavra</p>
-            <h2 class="tema-nome">
-                <span id="temaIcone" class="tema-icone" aria-hidden="true">❔</span>
-                <span id="tema">Aperte START</span>
+            <p id="temaRotulo" class="tema-rotulo">Escolha o tema</p>
+            <div id="escolhaTema" class="escolha-tema" role="group" aria-labelledby="temaRotulo"></div>
+
+            <h2 id="temaAtual" class="tema-nome" hidden>
+                <span id="temaIcone" class="tema-icone" aria-hidden="true"></span>
+                <span id="tema"></span>
             </h2>
-            <p id="tamanho" class="tema-info">Uma palavra será sorteada entre 8 temas</p>
+            <p id="tamanho" class="tema-info" hidden></p>
         </section>
 
         <div class="tabuleiro">
