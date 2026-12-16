@@ -1,18 +1,16 @@
-// BANCO DE PALAVRAS (fica fora das funções para não ser recriado a cada partida)
-const TEMAS = {
-    "FRUTA": ["UVA", "GOIABA", "ABACAXI", "CAQUI", "MELÃO", "PERA", "ABACATE", "TANGERINA", "LARANJA", "MAÇÃ", "BANANA", "MAMÃO", "MORANGO", "COCO", "MANGA", "PÊSSEGO", "MARACUJÁ", "AÇAÍ", "FIGO", "MELANCIA", "KIWI", "PEQUI", "MEXERICA", "PISTACHE", "GROSELHA", "LICHIA"],
-    "OBJETO": ["ZÍPER", "XADREZ", "SPRAY", "FREEZER", "AMPULHETA", "ANZOL", "CADEIRA", "GARRAFA", "PORTA", "CELULAR", "CANETA", "MICROFONE", "ESPELHO", "GELADEIRA", "CARTA", "BRINCO", "GAVETA", "TECLADO", "IMPRESSORA", "PANELA", "COLHER", "LAPISEIRA", "CAIXA", "TV"],
-    "ANIMAL": ["MARRECO", "ROUXINOL", "SANGUESSUGA", "PERCEVEJO", "PELICANO", "HAMSTER", "GIRAFA", "JACARÉ", "ONÇA", "RATO", "ÁGUIA", "GATO", "CACHORRO", "ELEFANTE", "BÚFALO", "ZEBRA", "QUATI", "CAVALO", "TOURO", "OVELHA", "VACA", "BOI", "MACACO", "COBRA", "BODE", "BURRO"],
-    "COMIDA E BEBIDA": ["STROGONOFF", "MACARRÃO", "CHURRASCO", "PIZZA", "SUSHI", "CAFÉ", "HAMBÚRGUER", "ÁGUA", "LIMONADA", "FEIJOADA", "CACHAÇA", "REFRIGERANTE", "VINHO", "CHAMPAGNE", "CUSCUZ", "OMELETE", "BRIGADEIRO", "BOLO", "TOFU", "PANQUECA", "BACON", "ROCAMBOLE", "PASTEL"],
-    "PAÍS": ["EUA", "JAPÃO", "CHINA", "FRANÇA", "ESPANHA", "ITÁLIA", "MÉXICO", "ALEMANHA", "BRASIL", "TURQUIA", "TAILÂNDIA", "QATAR", "JAMAICA", "AUSTRÁLIA", "SUÍÇA", "PARAGUAI", "ARGENTINA", "CANADÁ", "COLÔMBIA", "BOLÍVIA", "CROÁCIA"]
-}
+// O banco de palavras (TEMAS) vem de palavras.js
 
 const LINHAS_TECLADO = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
 const TOTAL_VIDAS = 6
 const DURACAO = 60 * 3 // 3 minutos, em segundos
+const SEM_REPETIR = 20 // quantas palavras recentes não voltam a ser sorteadas
+const CHAVE_TEMA = "forca:tema"
+const CHAVE_SOM = "forca:som"
 
 // ELEMENTOS
 const elTema = document.getElementById("tema")
+const elTemaIcone = document.getElementById("temaIcone")
+const elTamanho = document.getElementById("tamanho")
 const elPalavra = document.getElementById("quantLetra")
 const elAnuncio = document.getElementById("anuncio")
 const elResultado = document.getElementById("defeatWin")
@@ -22,6 +20,8 @@ const elVidas = document.getElementById("vidas")
 const elForca = document.getElementById("forca")
 const partesForca = elForca.querySelectorAll(".parte")
 const btnComeca = document.getElementById("comeca")
+const btnTema = document.getElementById("temaToggle")
+const btnSom = document.getElementById("som")
 
 // ESTADO DA PARTIDA
 let palavra = ""           // palavra sorteada, com acentos
@@ -30,6 +30,18 @@ let usadas = new Set()     // letras já jogadas, sem acento
 let vidas = TOTAL_VIDAS
 let emJogo = false
 let timerId = null         // id do setInterval da contagem regressiva
+const recentes = []        // últimas palavras sorteadas
+
+// ARMAZENAMENTO (o navegador pode bloquear o localStorage; o jogo segue sem salvar)
+function ler(chave) {
+    try { return localStorage.getItem(chave) } catch { return null }
+}
+
+function salvar(chave, valor) {
+    try { localStorage.setItem(chave, valor) } catch { /* sem armazenamento */ }
+}
+
+let somLigado = ler(CHAVE_SOM) !== "off"
 
 /**
  * Tira os acentos e o cedilha: "AÇAÍ" -> "ACAI"
@@ -41,14 +53,101 @@ function normalizar(texto) {
 }
 
 /**
- * Escolhe um tema e uma palavra aleatoriamente
- * @returns {{tema: string, palavra: string}}
+ * Escolhe um tema e uma palavra, evitando repetir as últimas sorteadas
+ * @returns {{tema: string, icone: string, palavra: string}}
  */
 function sortearPalavra() {
     const nomes = Object.keys(TEMAS)
-    const tema = nomes[Math.floor(Math.random() * nomes.length)]
-    const lista = TEMAS[tema]
-    return { tema, palavra: lista[Math.floor(Math.random() * lista.length)] }
+    let tema, escolhida
+    do {
+        tema = nomes[Math.floor(Math.random() * nomes.length)]
+        const lista = TEMAS[tema].palavras
+        escolhida = lista[Math.floor(Math.random() * lista.length)]
+    } while (recentes.includes(escolhida))
+
+    recentes.push(escolhida)
+    if (recentes.length > SEM_REPETIR) recentes.shift()
+
+    return { tema, icone: TEMAS[tema].icone, palavra: escolhida }
+}
+
+// SOM (Web Audio API, sem arquivos): clique macio de tecla, acerto, erro, vitória e derrota
+const som = {
+    contexto: null,
+    ruido: null,
+
+    preparar() {
+        if (!somLigado) return null
+        const Contexto = window.AudioContext || window.webkitAudioContext
+        if (!Contexto) return null
+        if (!this.contexto) {
+            this.contexto = new Contexto()
+            // Meio segundo de ruído branco, reaproveitado em todo clique
+            const tamanho = Math.floor(this.contexto.sampleRate * 0.5)
+            this.ruido = this.contexto.createBuffer(1, tamanho, this.contexto.sampleRate)
+            const dados = this.ruido.getChannelData(0)
+            for (let i = 0; i < tamanho; i++) dados[i] = Math.random() * 2 - 1
+        }
+        if (this.contexto.state === "suspended") this.contexto.resume()
+        return this.contexto
+    },
+
+    // Nota curta com volume que sobe e desce rápido, para não estalar
+    nota(frequencia, inicio, duracao, volume, tipo = "sine", frequenciaFinal) {
+        const ctx = this.contexto
+        const osc = ctx.createOscillator()
+        const ganho = ctx.createGain()
+        const t = ctx.currentTime + inicio
+        osc.type = tipo
+        osc.frequency.setValueAtTime(frequencia, t)
+        if (frequenciaFinal) osc.frequency.exponentialRampToValueAtTime(frequenciaFinal, t + duracao)
+        ganho.gain.setValueAtTime(0.0001, t)
+        ganho.gain.exponentialRampToValueAtTime(volume, t + 0.01)
+        ganho.gain.exponentialRampToValueAtTime(0.0001, t + duracao)
+        osc.connect(ganho).connect(ctx.destination)
+        osc.start(t)
+        osc.stop(t + duracao + 0.02)
+    },
+
+    // "Toc" de teclado mecânico: estalo de ruído filtrado + batida grave
+    tecla() {
+        const ctx = this.preparar()
+        if (!ctx) return
+        const t = ctx.currentTime
+        const fonte = ctx.createBufferSource()
+        const filtro = ctx.createBiquadFilter()
+        const ganho = ctx.createGain()
+        fonte.buffer = this.ruido
+        filtro.type = "bandpass"
+        filtro.frequency.value = 1800 + Math.random() * 700 // cada tecla soa um pouco diferente
+        filtro.Q.value = 1.4
+        ganho.gain.setValueAtTime(0.35, t)
+        ganho.gain.exponentialRampToValueAtTime(0.0001, t + 0.035)
+        fonte.connect(filtro).connect(ganho).connect(ctx.destination)
+        fonte.start(t, Math.random() * 0.4, 0.05)
+        this.nota(150, 0, 0.06, 0.12, "sine", 70)
+    },
+
+    acerto() {
+        if (!this.preparar()) return
+        this.nota(880, 0.03, 0.12, 0.06)
+        this.nota(1320, 0.09, 0.16, 0.05)
+    },
+
+    erro() {
+        if (!this.preparar()) return
+        this.nota(200, 0.03, 0.2, 0.1, "triangle", 110)
+    },
+
+    vitoria() {
+        if (!this.preparar()) return
+        ;[523, 659, 784, 1047].forEach((f, i) => this.nota(f, 0.1 + i * 0.09, 0.18, 0.07))
+    },
+
+    derrota() {
+        if (!this.preparar()) return
+        ;[330, 262, 196].forEach((f, i) => this.nota(f, 0.1 + i * 0.16, 0.25, 0.08, "triangle"))
+    }
 }
 
 /**
@@ -73,10 +172,19 @@ function criarTeclado() {
 }
 
 /**
- * Mostra a palavra com as letras descobertas e "__" no lugar das outras
+ * Mostra a palavra: um espaço sublinhado por letra, preenchido quando ela é descoberta
+ * @param {boolean[]} [faltavam] - posições que o jogador não descobriu (no fim da partida)
  */
-function mostrarPalavra() {
-    elPalavra.textContent = reveladas.map(letra => letra || "__").join(" ")
+function mostrarPalavra(faltavam = []) {
+    const espacos = reveladas.map((letra, posicao) => {
+        const span = document.createElement("span")
+        span.className = letra ? "espaco aberto" : "espaco"
+        if (faltavam[posicao]) span.classList.add("faltou")
+        span.textContent = letra || ""
+        return span
+    })
+    elPalavra.replaceChildren(...espacos)
+    elPalavra.classList.toggle("longa", reveladas.length > 9)
 }
 
 /**
@@ -103,16 +211,19 @@ function comeca() {
     emJogo = true
 
     elTema.textContent = sorteio.tema
+    elTemaIcone.textContent = sorteio.icone
+    elTamanho.textContent = `${palavra.length} letras`
     mostrarPalavra()
     mostrarForca()
     elAnuncio.textContent = `Nova palavra com ${palavra.length} letras. Tema: ${sorteio.tema}.`
 
     // ESCONDE O BOTÃO START E A DERROTA / VITÓRIA
-    btnComeca.style.display = "none"
-    elResultado.style.display = "none"
+    btnComeca.hidden = true
+    elResultado.hidden = true
+    document.body.classList.add("jogando")
 
     // HABILITA O TECLADO E RESETA AS CORES
-    elTeclado.style.display = "block"
+    elTeclado.hidden = false
     elTeclado.querySelectorAll(".letras").forEach(botao => {
         botao.disabled = false
         botao.classList.remove("certa", "errada")
@@ -120,6 +231,15 @@ function comeca() {
     })
 
     startTimer(DURACAO)
+}
+
+/**
+ * Afunda a tecla da tela por um instante (usado no teclado físico)
+ * @param {HTMLButtonElement} botao
+ */
+function afundar(botao) {
+    botao.classList.add("pressionada")
+    setTimeout(() => botao.classList.remove("pressionada"), 120)
 }
 
 /**
@@ -139,7 +259,9 @@ function letra(letra) {
     })
 
     const botao = elTeclado.querySelector(`[data-letra="${letra}"]`)
+    afundar(botao)
     botao.disabled = true
+    som.tecla()
 
     if (acertos > 0) { // CERTO
         botao.classList.add("certa")
@@ -160,6 +282,10 @@ function letra(letra) {
         ganhouJogo()
     } else if (vidas < 1) { // As vidas acabaram
         perdeuJogo()
+    } else if (acertos > 0) {
+        som.acerto()
+    } else {
+        som.erro()
     }
 }
 
@@ -174,6 +300,7 @@ function startTimer(duracao) {
         const minutos = String(Math.floor(timer / 60)).padStart(2, "0")
         const segundos = String(timer % 60).padStart(2, "0")
         elTimer.textContent = minutos + ":" + segundos
+        elTimer.classList.toggle("acabando", timer <= 30)
     }
 
     mostrar()
@@ -197,20 +324,27 @@ function pararTimer() {
 /**
  * Encerra a partida: para o tempo, esconde o teclado e mostra o resultado
  * @param {string} titulo
- * @param {string} cor
+ * @param {"vitoria"|"derrota"} tipo
  * @param {string} detalhe
  */
-function fimDeJogo(titulo, cor, detalhe) {
+function fimDeJogo(titulo, tipo, detalhe) {
     emJogo = false
     pararTimer()
+    document.body.classList.remove("jogando")
 
-    elResultado.querySelector("h1").textContent = titulo
-    elResultado.querySelector("h1").style.color = cor
-    elResultado.querySelector("h6").textContent = detalhe
-    elResultado.style.display = "block"
+    // Mostra a palavra inteira (na derrota, as letras que faltavam ficam marcadas)
+    const faltavam = reveladas.map(letra => letra === null)
+    reveladas = [...palavra]
+    mostrarPalavra(faltavam)
 
-    elTeclado.style.display = "none"
-    btnComeca.style.display = "inline"
+    elResultado.querySelector(".resultado-titulo").textContent = titulo
+    elResultado.querySelector(".resultado-detalhe").textContent = detalhe
+    elResultado.className = tipo
+    elResultado.hidden = false
+
+    elTeclado.hidden = true
+    btnComeca.textContent = "JOGAR DE NOVO"
+    btnComeca.hidden = false
     btnComeca.focus()
 }
 
@@ -219,36 +353,38 @@ function fimDeJogo(titulo, cor, detalhe) {
  * @param {string} [motivo]
  */
 function perdeuJogo(motivo = "") {
-    fimDeJogo("GAME OVER !", "#F50F00", `${motivo} A Palavra Certa era : ${palavra}`.trim())
+    som.derrota()
+    fimDeJogo("GAME OVER !", "derrota", `${motivo} A palavra certa era: ${palavra}`.trim())
 }
 
 /**
  * Mostra a tela de Vitória
  */
 function ganhouJogo() {
-    fimDeJogo("YOU WIN !", "#10F5AE", "")
+    som.vitoria()
+    fimDeJogo("YOU WIN !", "vitoria", "")
 }
 
-/**
- * @param {string} tema - "claro" ou "escuro"
- * Muda o design da página, diante a escolha do usuario, e salva a escolha
- */
-function lightDark(tema) {
+// TEMA CLARO / ESCURO (salvo no navegador)
+function aplicarTema(tema) {
     document.documentElement.dataset.theme = tema
-    localStorage.setItem("forca:tema", tema)
-    marcarTema()
+    const proximo = tema == "escuro" ? "claro" : "escuro"
+    btnTema.setAttribute("aria-label", `Ativar tema ${proximo}`)
+    btnTema.title = `Tema ${proximo}`
 }
 
-function marcarTema() {
-    const atual = document.documentElement.dataset.theme
-    document.querySelectorAll(".lightDark").forEach(botao => {
-        botao.setAttribute("aria-pressed", String(botao.dataset.tema == atual))
-    })
+// SOM LIGADO / DESLIGADO (salvo no navegador)
+function aplicarSom() {
+    btnSom.setAttribute("aria-pressed", String(somLigado))
+    btnSom.querySelector("span").textContent = somLigado ? "🔊" : "🔇"
+    btnSom.title = somLigado ? "Desligar som" : "Ligar som"
 }
 
 // EVENTOS
 criarTeclado()
-marcarTema()
+elTeclado.hidden = true
+aplicarTema(document.documentElement.dataset.theme)
+aplicarSom()
 
 // Um listener só para todas as teclas da tela (delegação de eventos)
 elTeclado.addEventListener("click", evento => {
@@ -271,6 +407,15 @@ document.addEventListener("keydown", evento => {
 
 btnComeca.addEventListener("click", comeca)
 
-document.querySelectorAll(".lightDark").forEach(botao => {
-    botao.addEventListener("click", () => lightDark(botao.dataset.tema))
+btnTema.addEventListener("click", () => {
+    const tema = document.documentElement.dataset.theme == "escuro" ? "claro" : "escuro"
+    aplicarTema(tema)
+    salvar(CHAVE_TEMA, tema)
+})
+
+btnSom.addEventListener("click", () => {
+    somLigado = !somLigado
+    salvar(CHAVE_SOM, somLigado ? "on" : "off")
+    aplicarSom()
+    if (somLigado) som.tecla()
 })
