@@ -1,224 +1,276 @@
+// BANCO DE PALAVRAS (fica fora das funções para não ser recriado a cada partida)
+const TEMAS = {
+    "FRUTA": ["UVA", "GOIABA", "ABACAXI", "CAQUI", "MELÃO", "PERA", "ABACATE", "TANGERINA", "LARANJA", "MAÇÃ", "BANANA", "MAMÃO", "MORANGO", "COCO", "MANGA", "PÊSSEGO", "MARACUJÁ", "AÇAÍ", "FIGO", "MELANCIA", "KIWI", "PEQUI", "MEXERICA", "PISTACHE", "GROSELHA", "LICHIA"],
+    "OBJETO": ["ZÍPER", "XADREZ", "SPRAY", "FREEZER", "AMPULHETA", "ANZOL", "CADEIRA", "GARRAFA", "PORTA", "CELULAR", "CANETA", "MICROFONE", "ESPELHO", "GELADEIRA", "CARTA", "BRINCO", "GAVETA", "TECLADO", "IMPRESSORA", "PANELA", "COLHER", "LAPISEIRA", "CAIXA", "TV"],
+    "ANIMAL": ["MARRECO", "ROUXINOL", "SANGUESSUGA", "PERCEVEJO", "PELICANO", "HAMSTER", "GIRAFA", "JACARÉ", "ONÇA", "RATO", "ÁGUIA", "GATO", "CACHORRO", "ELEFANTE", "BÚFALO", "ZEBRA", "QUATI", "CAVALO", "TOURO", "OVELHA", "VACA", "BOI", "MACACO", "COBRA", "BODE", "BURRO"],
+    "COMIDA E BEBIDA": ["STROGONOFF", "MACARRÃO", "CHURRASCO", "PIZZA", "SUSHI", "CAFÉ", "HAMBÚRGUER", "ÁGUA", "LIMONADA", "FEIJOADA", "CACHAÇA", "REFRIGERANTE", "VINHO", "CHAMPAGNE", "CUSCUZ", "OMELETE", "BRIGADEIRO", "BOLO", "TOFU", "PANQUECA", "BACON", "ROCAMBOLE", "PASTEL"],
+    "PAÍS": ["EUA", "JAPÃO", "CHINA", "FRANÇA", "ESPANHA", "ITÁLIA", "MÉXICO", "ALEMANHA", "BRASIL", "TURQUIA", "TAILÂNDIA", "QATAR", "JAMAICA", "AUSTRÁLIA", "SUÍÇA", "PARAGUAI", "ARGENTINA", "CANADÁ", "COLÔMBIA", "BOLÍVIA", "CROÁCIA"]
+}
+
+const LINHAS_TECLADO = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
+const TOTAL_VIDAS = 6
+const DURACAO = 60 * 3 // 3 minutos, em segundos
+
+// ELEMENTOS
+const elTema = document.getElementById("tema")
+const elPalavra = document.getElementById("quantLetra")
+const elAnuncio = document.getElementById("anuncio")
+const elResultado = document.getElementById("defeatWin")
+const elTeclado = document.getElementById("teclado")
+const elTimer = document.getElementById("timer")
+const elVidas = document.getElementById("vidas")
+const elForca = document.getElementById("forca")
+const partesForca = elForca.querySelectorAll(".parte")
+const btnComeca = document.getElementById("comeca")
+
+// ESTADO DA PARTIDA
+let palavra = ""           // palavra sorteada, com acentos
+let reveladas = []         // letras já descobertas (null = ainda escondida)
+let usadas = new Set()     // letras já jogadas, sem acento
+let vidas = TOTAL_VIDAS
+let emJogo = false
+let timerId = null         // id do setInterval da contagem regressiva
+
 /**
- * Chama função aleatorio() e guardando retorno no selectbox
- * - Reseta os itens para Começar ou Recomeçar a partida
- * - Ativa a Contagem Regressiva, qtd 3 min
+ * Tira os acentos e o cedilha: "AÇAÍ" -> "ACAI"
+ * @param {string} texto
+ * @returns {string}
+ */
+function normalizar(texto) {
+    return texto.normalize("NFD").replace(/[̀-ͯ]/g, "")
+}
+
+/**
+ * Escolhe um tema e uma palavra aleatoriamente
+ * @returns {{tema: string, palavra: string}}
+ */
+function sortearPalavra() {
+    const nomes = Object.keys(TEMAS)
+    const tema = nomes[Math.floor(Math.random() * nomes.length)]
+    const lista = TEMAS[tema]
+    return { tema, palavra: lista[Math.floor(Math.random() * lista.length)] }
+}
+
+/**
+ * Monta o teclado na tela a partir de LINHAS_TECLADO
+ */
+function criarTeclado() {
+    for (const linha of LINHAS_TECLADO) {
+        const div = document.createElement("div")
+        div.className = "keyboard"
+        for (const letra of linha) {
+            const botao = document.createElement("button")
+            botao.type = "button"
+            botao.className = "letras"
+            botao.textContent = letra
+            botao.dataset.letra = letra
+            botao.setAttribute("aria-label", letra)
+            botao.disabled = true
+            div.appendChild(botao)
+        }
+        elTeclado.appendChild(div)
+    }
+}
+
+/**
+ * Mostra a palavra com as letras descobertas e "__" no lugar das outras
+ */
+function mostrarPalavra() {
+    elPalavra.textContent = reveladas.map(letra => letra || "__").join(" ")
+}
+
+/**
+ * Mostra as partes do boneco de acordo com os erros
+ */
+function mostrarForca() {
+    const erros = TOTAL_VIDAS - vidas
+    partesForca.forEach((parte, indice) => parte.classList.toggle("visivel", indice < erros))
+    elVidas.textContent = vidas
+    elForca.setAttribute("aria-label", `Forca: ${vidas} ${vidas == 1 ? "vida restante" : "vidas restantes"}`)
+}
+
+/**
+ * Reseta tudo para Começar ou Recomeçar a partida e ativa a contagem regressiva
  */
 function comeca() {
-    qtdRisco = []
-    selectbox = aleatorio()
-    var quantLetra = document.getElementById("quantLetra") 
+    pararTimer()
 
-    for (let posicao in selectbox) {
-        qtdRisco.push(" __ ");
-    }
-    quantLetra.innerHTML = qtdRisco
+    const sorteio = sortearPalavra()
+    palavra = sorteio.palavra
+    reveladas = [...palavra].map(() => null)
+    usadas = new Set()
+    vidas = TOTAL_VIDAS
+    emJogo = true
 
-    // DESABILITA BOTAO COMEÇA
-    document.getElementById("comeca").style.display = "none"
+    elTema.textContent = sorteio.tema
+    mostrarPalavra()
+    mostrarForca()
+    elAnuncio.textContent = `Nova palavra com ${palavra.length} letras. Tema: ${sorteio.tema}.`
 
-    // HABILITA TECLA POR TECLA, E RESET A COR
-    let teclado = document.querySelectorAll(".letras")
-    for(var x = 0;x < 27;x++){
-        teclado[x].style.backgroundColor = "white";
-        teclado[x].disabled = false
-    }
-    // HABILITA O TECLADO
-    key = document.querySelectorAll(".keyboard")
-        for(var x = 0;x < 3;x++){
-            key[x].style.display = "block"
-        }
-    // RESET NA VIDA
-    vida = document.querySelectorAll(".vida")
-    for(var x = 0;x < 6;x++){
-        vida[x].style.display = 'inline';
-    }
+    // ESCONDE O BOTÃO START E A DERROTA / VITÓRIA
+    btnComeca.style.display = "none"
+    elResultado.style.display = "none"
 
-    //RESETA
-    vidas = 6
-    resposta = qtdRisco
-    win = ""
-    stopTemp = 0
+    // HABILITA O TECLADO E RESETA AS CORES
+    elTeclado.style.display = "block"
+    elTeclado.querySelectorAll(".letras").forEach(botao => {
+        botao.disabled = false
+        botao.classList.remove("certa", "errada")
+        botao.setAttribute("aria-label", botao.dataset.letra)
+    })
 
-    // ESCONDE A DERROTA / VITORIA
-    document.getElementById("defeatWin").style.display = "none"
-
-    // ATIVA A CONTAGEM REGRESSIVA
-    var duration = 60 * 3; // Converter para segundos
-    display = document.querySelector('#timer'); // selecionando o timer
-    tempo = startTimer(duration, display); // iniciando o timer
+    startTimer(DURACAO)
 }
 
 /**
- * Escolhe o tema aleatoriamente, já colocando na tela
- * @returns {string} - A palavra a ser descorberta pelo player
+ * Joga uma letra (do teclado da tela ou do teclado físico)
+ * @param {string} letra - letra sem acento, de A a Z
  */
-function aleatorio(){
-    var numPalavra = 0
+function letra(letra) {
+    if (!emJogo || usadas.has(letra)) return
+    usadas.add(letra)
 
-    var temas = [
-        ["FRUTA", "UVA", "GOIABA", "ABACAXI", "CAQUI", "MELAO", "PERA", "ABACATE", "TANGERINA", "LARANJA", "MAÇA", "BANANA", "MAMAO", "MORANGO", "COCO", "MANGA", "PESSEGO", "MARACUJA", "AÇAI", "FIGO", "MELANCIA", "KIWI", "PEQUI", "MEXERICA", "PISTACHE", "GROSELHA", "LICHIA"],
-        ["OBJETO", "ZIPER", "XADREZ", "SPRAY", "FREEZER", "AMPULHETA", "ANZOL", "CADEIRA", "GARRAFA", "PORTA", "CELULAR", "CANETA", "MICROFONE", "ESPELHO", "GELADEIRA", "CARTA", "BRINCO", "GAVETA", "TECLADO", "IMPRESSORA", "PANELA", "COLHER", "LAPISEIRA", "CAIXA", "TV"],
-        ["ANIMAL", "MARRECO", "ROUXINOL", "SANGUESSUGA", "PERCEVEJO", "PELICANO", "HAMSTER", "GIRAFA", "JACARE", "ONÇA", "RATO", "AGUIA", "GATO", "CACHORRO", "ELEFANTE", "BUFALO", "ZEBRA", "QUATI", "CAVALO", "TOURO", "OVELHA", "VACA", "BOI", "MACACO", "COBRA", "BODE", "BURRO"],
-        ["COMIDA E BEBIDA", "STROGONOFF", "MACARRAO", "CHURRASCO", "PIZZA", "SUSHI", "CAFE", "HAMBURGUER", "AGUA", "LIMONADA", "FEIJOADA", "CACHAÇA", "REFRIGERANTE", "VINHO", "CHAMPAGNE", "CUCUZ", "OMELETE", "BRIGADEIRO", "BOLO", "TOFU", "PANQUECA", "BACON", "ROCAMBOLE", "PASTEL"],
-        ["PAÍS", "EUA", "JAPAO", "CHINA", "FRANÇA", "ESPANHA", "ITALIA", "MEXICO", "ALEMANHA", "BRASIL", "TURQUIA", "TAILANDIA", "QATAR", "JAMAICA", "AUTRALIA", "SUIÇA", "PARAGUAI", "ARGENTINA", "CANADA", "COLOMBIA", "BOLIVIA", "CROACIA"]
-    ]
-    console.log(temas[4])
-
-    var numTema = Math.floor(Math.random() * 5);
-    numPalavra = Math.floor(Math.random() * temas[numTema].length + 1);
-    var selectbox = temas[numTema][numPalavra]
-    document.getElementById("tema").innerHTML = temas[numTema][0]
-    return selectbox
-}
-
-/**
- * @param {number} duration - Qual a duração que a Contagem irá ter
- * @param {object} display  - Onde será exibido a contagem
- * Converte seg em min/seg em contagem regressiva
- * Se o tempo acabar (--timer < 0), mostra a tela de derrota
- * Se a var stopTemp for igual a 1, para o tempo (perdeu por vidas/ ganhou)
- */
-function startTimer(duration, display) {
-    let timer = duration, minutes, seconds;
-    var x = setInterval(function () {
-        minutes = parseInt(timer / 60, 10);
-        seconds = parseInt(timer % 60, 10);
-        minutes = minutes < 10 ? "0" + minutes : minutes;
-        seconds = seconds < 10 ? "0" + seconds : seconds;
-        display.textContent = minutes + ":" + seconds;
-
-        if(stopTemp == 1){
-            clearInterval(x);
+    let acertos = 0
+    ;[...palavra].forEach((original, posicao) => {
+        if (normalizar(original) == letra) {
+            reveladas[posicao] = original // mostra a letra com acento, se tiver
+            acertos++
         }
+    })
 
-        if (--timer < 0) {
-            clearInterval(x);
-            tempo = timer
-            perdeuJogo()
-        }
-    }, 1000);
-}
+    const botao = elTeclado.querySelector(`[data-letra="${letra}"]`)
+    botao.disabled = true
 
-function letra(letra, id) {
-    var quantLetra = document.getElementById("quantLetra")
-    var semErro = 0
-
-    //SE AS VIDAS NÃO ACABAREM !
-    if(!vidas < 1){
-
-        for (let x in selectbox){
-
-            if (selectbox[x] == letra){
-                qtdRisco.splice(x, 1, letra);
-                resposta = qtdRisco
-                semErro += 1 // se errou alguma vez fica 0
-            }
-            else{
-                resposta = qtdRisco
-            }
-        }
-        if(semErro < 1){ // ERRADO
-            document.getElementById(id).style.backgroundColor = "red";
-            document.getElementById(id).disabled = true
-            coracao = "v"+ vidas
-            vidas -= 1
-            document.getElementById(coracao).style.display = 'none'
-        }
-        else{ //CERTO
-            document.getElementById(id).style.backgroundColor = "green";
-            document.getElementById(id).disabled = true
-
-            var resposta1 = resposta.toString().replaceAll(",","")
-            var resposta2 = resposta1.toString().replaceAll("__","")
-            win = resposta2.toString().replaceAll(" ","")
-            
-        }
-    
-        if (selectbox == win){ // Ganhou o Jogo
-            ganhouJogo()
-        }
-    
-        //Mostra a palavra se formando
-        quantLetra.innerHTML = resposta
+    if (acertos > 0) { // CERTO
+        botao.classList.add("certa")
+        botao.setAttribute("aria-label", `${letra}, acertou`)
+        elAnuncio.textContent = `${letra}: acertou, ${acertos} ${acertos == 1 ? "letra" : "letras"}.`
+    } else { // ERRADO
+        vidas--
+        botao.classList.add("errada")
+        botao.setAttribute("aria-label", `${letra}, errou`)
+        elAnuncio.textContent = `${letra}: errou. ${vidas} ${vidas == 1 ? "vida restante" : "vidas restantes"}.`
+        mostrarForca()
     }
 
-    //SE AS VIDAS ACABAREM !
-    if (vidas < 1){
+    //Mostra a palavra se formando
+    mostrarPalavra()
+
+    if (!reveladas.includes(null)) { // Ganhou o Jogo
+        ganhouJogo()
+    } else if (vidas < 1) { // As vidas acabaram
         perdeuJogo()
     }
 }
 
 /**
- * @param {string} sl - Saber se o usuario quer tema claro/escuro (sl = sol ou lua)
- * Muda o design da página, diante a escolha do usuario
+ * Converte seg em min/seg em contagem regressiva
+ * Se o tempo acabar, mostra a tela de derrota
+ * @param {number} duracao - Qual a duração que a Contagem irá ter, em segundos
  */
-function lightDark(sl){
-    if (sl == "sol"){
-        document.body.style.backgroundColor = '#e3eeff';
-        document.querySelector("nav").style.backgroundColor = '#a1c4fd'
-        document.querySelector("#comeca").style.backgroundColor = '#a1c4fd'
-        document.querySelector(".nav-list").style.color = "black"
-        document.querySelector("a").style.color = "black"
-        document.querySelector(".jogo").style.color = "black"
+function startTimer(duracao) {
+    let timer = duracao
+    const mostrar = () => {
+        const minutos = String(Math.floor(timer / 60)).padStart(2, "0")
+        const segundos = String(timer % 60).padStart(2, "0")
+        elTimer.textContent = minutos + ":" + segundos
     }
-    if (sl == "lua"){
-        document.body.style.backgroundColor = '#202020';
-        document.querySelector("nav").style.backgroundColor = '#3a0202'
-        document.querySelector("#comeca").style.backgroundColor = '#3a0202'
-        document.querySelector(".nav-list").style.color = "#fff"
-        document.querySelector("a").style.color = "#fff"
-        document.querySelector(".jogo").style.color = "#fff"
-    }
+
+    mostrar()
+    timerId = setInterval(function () {
+        timer--
+        mostrar()
+        if (timer <= 0) {
+            perdeuJogo("O tempo acabou!")
+        }
+    }, 1000)
 }
 
 /**
- * Aparece a tela de Derrota com o display
- * Desaparece o teclado com display
- * e adiciona o valor 1 na var stopTemp para Parar o tempo
+ * Para a contagem regressiva na hora
  */
-function perdeuJogo(){
-    document.getElementById("comeca").style.display = "inline"
-    document.querySelector("#defeatWin h1").innerHTML = "GAME OVER !"
-    document.querySelector("#defeatWin h1").style.color = "#F50F00"
-    document.querySelector("#defeatWin h6").innerHTML = "A Palavra Certa era : "+ selectbox // Colocar palavra certa ao errar e acertar
-    document.querySelector("#defeatWin h6").style.color = "#D90E00"
-    document.getElementById("defeatWin").style.display = "inline"
-    vidas = 6
-
-    key = document.querySelectorAll(".keyboard")
-    for(var x = 0;x < 3;x++){
-        key[x].style.display = "none"
-    }
-
-    stopTemp = 1
+function pararTimer() {
+    clearInterval(timerId)
+    timerId = null
 }
 
 /**
- * Aparece a tela de Vitória com o display
- * Desaparece o teclado com display
- * e adiciona o valor 1 na var stopTemp para Parar o tempo
+ * Encerra a partida: para o tempo, esconde o teclado e mostra o resultado
+ * @param {string} titulo
+ * @param {string} cor
+ * @param {string} detalhe
  */
-function ganhouJogo(){
-    document.getElementById("comeca").style.display = "inline"
-    document.querySelectorAll("input.letras").disabled = true
+function fimDeJogo(titulo, cor, detalhe) {
+    emJogo = false
+    pararTimer()
 
-    let teclado = document.querySelectorAll(".letras")
-    for(var x = 0;x < 27;x++){
-        teclado[x].disabled = true
-    }
-    win = ""
+    elResultado.querySelector("h1").textContent = titulo
+    elResultado.querySelector("h1").style.color = cor
+    elResultado.querySelector("h6").textContent = detalhe
+    elResultado.style.display = "block"
 
-    document.querySelector("#defeatWin h1").innerHTML = "YOU WIN !"
-    document.querySelector("#defeatWin h1").style.color = "#10F5AE"
-    document.querySelector("#defeatWin h6").innerHTML = ""
-    document.getElementById("defeatWin").style.display = "inline"
-    vidas = 6
-
-    key = document.querySelectorAll(".keyboard")
-    for(var x = 0;x < 3;x++){
-        key[x].style.display = "none"
-    }
-
-    stopTemp = 1
-    vidas = 6   
+    elTeclado.style.display = "none"
+    btnComeca.style.display = "inline"
+    btnComeca.focus()
 }
+
+/**
+ * Mostra a tela de Derrota com a palavra certa
+ * @param {string} [motivo]
+ */
+function perdeuJogo(motivo = "") {
+    fimDeJogo("GAME OVER !", "#F50F00", `${motivo} A Palavra Certa era : ${palavra}`.trim())
+}
+
+/**
+ * Mostra a tela de Vitória
+ */
+function ganhouJogo() {
+    fimDeJogo("YOU WIN !", "#10F5AE", "")
+}
+
+/**
+ * @param {string} tema - "claro" ou "escuro"
+ * Muda o design da página, diante a escolha do usuario, e salva a escolha
+ */
+function lightDark(tema) {
+    document.documentElement.dataset.theme = tema
+    localStorage.setItem("forca:tema", tema)
+    marcarTema()
+}
+
+function marcarTema() {
+    const atual = document.documentElement.dataset.theme
+    document.querySelectorAll(".lightDark").forEach(botao => {
+        botao.setAttribute("aria-pressed", String(botao.dataset.tema == atual))
+    })
+}
+
+// EVENTOS
+criarTeclado()
+marcarTema()
+
+// Um listener só para todas as teclas da tela (delegação de eventos)
+elTeclado.addEventListener("click", evento => {
+    const botao = evento.target.closest(".letras")
+    if (botao) letra(botao.dataset.letra)
+})
+
+// Teclado físico: letras jogam, Enter começa uma partida nova
+document.addEventListener("keydown", evento => {
+    if (evento.ctrlKey || evento.metaKey || evento.altKey || evento.repeat) return
+
+    const tecla = normalizar(evento.key.toUpperCase())
+    if (/^[A-Z]$/.test(tecla) && emJogo) {
+        evento.preventDefault()
+        letra(tecla)
+    } else if (evento.key == "Enter" && !emJogo && evento.target.tagName != "BUTTON") {
+        comeca()
+    }
+})
+
+btnComeca.addEventListener("click", comeca)
+
+document.querySelectorAll(".lightDark").forEach(botao => {
+    botao.addEventListener("click", () => lightDark(botao.dataset.tema))
+})

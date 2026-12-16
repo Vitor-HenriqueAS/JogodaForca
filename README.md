@@ -18,6 +18,8 @@
 Projeto Pessoal em desenvolvimento para treinamento de front end. Esse jogo tem o intuito de entreterimento com diversos temas e palavras a serem descorbertas.
 
 O jogo tem 6 tentativas/vidas e 3 minutos para acertar a palavra misteriosa, além disso possui o tema claro ou tema escuro.
+
+Dá para jogar clicando nas letras ou pelo teclado do computador (Enter começa uma partida nova). As palavras têm acento: escolher A revela Á, Ã e Â, e C revela Ç. A cada erro, uma parte do boneco aparece na forca, e o tema escolhido fica salvo no navegador.
 </p>
 
 ## Aplicação
