@@ -1,3 +1,6 @@
+// Guarda o id do setInterval da contagem regressiva, para poder pará-lo na hora
+let timerId = null
+
 /**
  * Chama função aleatorio() e guardando retorno no selectbox
  * - Reseta os itens para Começar ou Recomeçar a partida
@@ -9,9 +12,9 @@ function comeca() {
     var quantLetra = document.getElementById("quantLetra") 
 
     for (let posicao in selectbox) {
-        qtdRisco.push(" __ ");
+        qtdRisco.push("__");
     }
-    quantLetra.innerHTML = qtdRisco
+    quantLetra.innerHTML = qtdRisco.join(" ")
 
     // DESABILITA BOTAO COMEÇA
     document.getElementById("comeca").style.display = "none"
@@ -37,15 +40,15 @@ function comeca() {
     vidas = 6
     resposta = qtdRisco
     win = ""
-    stopTemp = 0
 
     // ESCONDE A DERROTA / VITORIA
     document.getElementById("defeatWin").style.display = "none"
 
-    // ATIVA A CONTAGEM REGRESSIVA
+    // ATIVA A CONTAGEM REGRESSIVA (parando antes a de uma partida anterior, se ainda estiver rodando)
+    pararTimer()
     var duration = 60 * 3; // Converter para segundos
     display = document.querySelector('#timer'); // selecionando o timer
-    tempo = startTimer(duration, display); // iniciando o timer
+    startTimer(duration, display); // iniciando o timer
 }
 
 /**
@@ -59,13 +62,12 @@ function aleatorio(){
         ["FRUTA", "UVA", "GOIABA", "ABACAXI", "CAQUI", "MELAO", "PERA", "ABACATE", "TANGERINA", "LARANJA", "MAÇA", "BANANA", "MAMAO", "MORANGO", "COCO", "MANGA", "PESSEGO", "MARACUJA", "AÇAI", "FIGO", "MELANCIA", "KIWI", "PEQUI", "MEXERICA", "PISTACHE", "GROSELHA", "LICHIA"],
         ["OBJETO", "ZIPER", "XADREZ", "SPRAY", "FREEZER", "AMPULHETA", "ANZOL", "CADEIRA", "GARRAFA", "PORTA", "CELULAR", "CANETA", "MICROFONE", "ESPELHO", "GELADEIRA", "CARTA", "BRINCO", "GAVETA", "TECLADO", "IMPRESSORA", "PANELA", "COLHER", "LAPISEIRA", "CAIXA", "TV"],
         ["ANIMAL", "MARRECO", "ROUXINOL", "SANGUESSUGA", "PERCEVEJO", "PELICANO", "HAMSTER", "GIRAFA", "JACARE", "ONÇA", "RATO", "AGUIA", "GATO", "CACHORRO", "ELEFANTE", "BUFALO", "ZEBRA", "QUATI", "CAVALO", "TOURO", "OVELHA", "VACA", "BOI", "MACACO", "COBRA", "BODE", "BURRO"],
-        ["COMIDA E BEBIDA", "STROGONOFF", "MACARRAO", "CHURRASCO", "PIZZA", "SUSHI", "CAFE", "HAMBURGUER", "AGUA", "LIMONADA", "FEIJOADA", "CACHAÇA", "REFRIGERANTE", "VINHO", "CHAMPAGNE", "CUCUZ", "OMELETE", "BRIGADEIRO", "BOLO", "TOFU", "PANQUECA", "BACON", "ROCAMBOLE", "PASTEL"],
-        ["PAÍS", "EUA", "JAPAO", "CHINA", "FRANÇA", "ESPANHA", "ITALIA", "MEXICO", "ALEMANHA", "BRASIL", "TURQUIA", "TAILANDIA", "QATAR", "JAMAICA", "AUTRALIA", "SUIÇA", "PARAGUAI", "ARGENTINA", "CANADA", "COLOMBIA", "BOLIVIA", "CROACIA"]
+        ["COMIDA E BEBIDA", "STROGONOFF", "MACARRAO", "CHURRASCO", "PIZZA", "SUSHI", "CAFE", "HAMBURGUER", "AGUA", "LIMONADA", "FEIJOADA", "CACHAÇA", "REFRIGERANTE", "VINHO", "CHAMPAGNE", "CUSCUZ", "OMELETE", "BRIGADEIRO", "BOLO", "TOFU", "PANQUECA", "BACON", "ROCAMBOLE", "PASTEL"],
+        ["PAÍS", "EUA", "JAPAO", "CHINA", "FRANÇA", "ESPANHA", "ITALIA", "MEXICO", "ALEMANHA", "BRASIL", "TURQUIA", "TAILANDIA", "QATAR", "JAMAICA", "AUSTRALIA", "SUIÇA", "PARAGUAI", "ARGENTINA", "CANADA", "COLOMBIA", "BOLIVIA", "CROACIA"]
     ]
-    console.log(temas[4])
-
-    var numTema = Math.floor(Math.random() * 5);
-    numPalavra = Math.floor(Math.random() * temas[numTema].length + 1);
+    var numTema = Math.floor(Math.random() * temas.length);
+    // O índice 0 é o nome do tema, então a palavra é sorteada entre 1 e length - 1
+    numPalavra = 1 + Math.floor(Math.random() * (temas[numTema].length - 1));
     var selectbox = temas[numTema][numPalavra]
     document.getElementById("tema").innerHTML = temas[numTema][0]
     return selectbox
@@ -76,27 +78,29 @@ function aleatorio(){
  * @param {object} display  - Onde será exibido a contagem
  * Converte seg em min/seg em contagem regressiva
  * Se o tempo acabar (--timer < 0), mostra a tela de derrota
- * Se a var stopTemp for igual a 1, para o tempo (perdeu por vidas/ ganhou)
+ * O id do intervalo fica em timerId, e pararTimer() o encerra (perdeu por vidas/ ganhou)
  */
 function startTimer(duration, display) {
     let timer = duration, minutes, seconds;
-    var x = setInterval(function () {
+    timerId = setInterval(function () {
         minutes = parseInt(timer / 60, 10);
         seconds = parseInt(timer % 60, 10);
         minutes = minutes < 10 ? "0" + minutes : minutes;
         seconds = seconds < 10 ? "0" + seconds : seconds;
         display.textContent = minutes + ":" + seconds;
 
-        if(stopTemp == 1){
-            clearInterval(x);
-        }
-
         if (--timer < 0) {
-            clearInterval(x);
-            tempo = timer
             perdeuJogo()
         }
     }, 1000);
+}
+
+/**
+ * Para a contagem regressiva na hora
+ */
+function pararTimer() {
+    clearInterval(timerId);
+    timerId = null;
 }
 
 function letra(letra, id) {
@@ -104,7 +108,7 @@ function letra(letra, id) {
     var semErro = 0
 
     //SE AS VIDAS NÃO ACABAREM !
-    if(!vidas < 1){
+    if(vidas > 0){
 
         for (let x in selectbox){
 
@@ -139,7 +143,7 @@ function letra(letra, id) {
         }
     
         //Mostra a palavra se formando
-        quantLetra.innerHTML = resposta
+        quantLetra.innerHTML = resposta.join(" ")
     }
 
     //SE AS VIDAS ACABAREM !
@@ -174,7 +178,7 @@ function lightDark(sl){
 /**
  * Aparece a tela de Derrota com o display
  * Desaparece o teclado com display
- * e adiciona o valor 1 na var stopTemp para Parar o tempo
+ * e para o tempo
  */
 function perdeuJogo(){
     document.getElementById("comeca").style.display = "inline"
@@ -190,17 +194,16 @@ function perdeuJogo(){
         key[x].style.display = "none"
     }
 
-    stopTemp = 1
+    pararTimer()
 }
 
 /**
  * Aparece a tela de Vitória com o display
  * Desaparece o teclado com display
- * e adiciona o valor 1 na var stopTemp para Parar o tempo
+ * e para o tempo
  */
 function ganhouJogo(){
     document.getElementById("comeca").style.display = "inline"
-    document.querySelectorAll("input.letras").disabled = true
 
     let teclado = document.querySelectorAll(".letras")
     for(var x = 0;x < 27;x++){
@@ -219,6 +222,5 @@ function ganhouJogo(){
         key[x].style.display = "none"
     }
 
-    stopTemp = 1
-    vidas = 6   
+    pararTimer()
 }
