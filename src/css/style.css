@@ -2,24 +2,50 @@
 * {
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
 }
 
 /* TEMAS (o tema fica em data-theme no <html>) */
 :root,
 [data-theme="escuro"] {
-    --fundo: #202020;
+    --fundo: #1c1c1f;
+    --superficie: #2a2a2f;
     --destaque: #3a0202;
     --destaque-sombra: #180000;
     --texto: #fff;
-    --hover-tema: #494949;
+    --texto-suave: #b9b9c3;
+    --hover-icone: #ffffff1f;
+    --tema-fundo: #f5c518;
+    --tema-texto: #1c1c1f;
+    --espaco-linha: #fff;
+    /* teclas */
+    --tecla-face: #f4f4f7;
+    --tecla-face-baixo: #dcdce3;
+    --tecla-lado: #8d8d99;
+    --tecla-texto: #1c1c1f;
+    --sombra: #0008;
 }
 
 [data-theme="claro"] {
     --fundo: #e3eeff;
+    --superficie: #fff;
     --destaque: #a1c4fd;
     --destaque-sombra: #6f8fc4;
-    --texto: #000;
-    --hover-tema: #c5d8f7;
+    --texto: #0d1b2a;
+    --texto-suave: #44546a;
+    --hover-icone: #0000001a;
+    --tema-fundo: #1d3f7a;
+    --tema-texto: #fff;
+    --espaco-linha: #0d1b2a;
+    --tecla-face: #ffffff;
+    --tecla-face-baixo: #eef2fa;
+    --tecla-lado: #9aaac4;
+    --tecla-texto: #0d1b2a;
+    --sombra: #1d3f7a40;
 }
 
 body {
@@ -44,7 +70,7 @@ body {
     white-space: nowrap;
 }
 
-/*NAVBAR*/
+/* NAVBAR: logo à esquerda, tempo, som e tema à direita */
 a {
     color: var(--texto);
     text-decoration: none;
@@ -55,55 +81,130 @@ a:hover {
     opacity: 0.7;
 }
 
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background-color: var(--destaque);
+    min-height: 56px;
+    padding: 6px clamp(12px, 4vw, 48px);
+}
+
 .logo {
-    font-size: 24px;
+    font-size: 22px;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 4px;
 }
 
-nav {
+.nav-acoes {
     display: flex;
-    justify-content: space-around;
     align-items: center;
-    background-color: var(--destaque);
-    height: 8vh;
-    min-height: 48px;
+    gap: 6px;
 }
 
-.nav-list {
-    list-style: none;
-    color: var(--texto);
+.timer {
+    font-size: 18px;
     font-variant-numeric: tabular-nums;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--hover-icone);
+    margin-right: 4px;
 }
 
-/*ACESSIBILIDADE*/
-.lightDark {
+.timer.acabando {
+    background: #f50f00;
+    color: #fff;
+}
+
+.icone-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+    line-height: 1;
     background: none;
     border: none;
+    border-radius: 50%;
     cursor: pointer;
-    transition: .3s;
-    padding: 10px;
+    transition: background-color .2s;
 }
 
-.lightDark img {
+.icone-btn:hover {
+    background-color: var(--hover-icone);
+}
+
+.icone-btn img {
     display: block;
 }
 
-.lightDark:hover,
-.lightDark[aria-pressed="true"] {
-    background-color: var(--hover-tema);
+/* Mostra o ícone do tema para o qual o botão vai trocar */
+[data-theme="escuro"] .icone-lua,
+[data-theme="claro"] .icone-sol {
+    display: none;
 }
 
-/*JOGO*/
+/* JOGO */
 .jogo {
     text-align: center;
-    margin-top: 5vw;
-    padding: 0 10px 30px;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 12px 32px;
+}
+
+/* TEMA EM DESTAQUE */
+.tema-card {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: min(100%, 320px);
+    padding: 14px 24px 16px;
+    border-radius: 16px;
+    background: var(--superficie);
+    box-shadow: 0 6px 18px var(--sombra);
+}
+
+.tema-rotulo {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--texto-suave);
+}
+
+.tema-nome {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 18px;
+    border-radius: 999px;
+    background: var(--tema-fundo);
+    color: var(--tema-texto);
+    font-size: clamp(20px, 5vw, 30px);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.tema-icone {
+    font-size: 1.1em;
+}
+
+.tema-info {
+    font-size: 15px;
+    color: var(--texto-suave);
+}
+
+/* FORCA */
+.tabuleiro {
+    margin-top: 18px;
 }
 
 #forca {
     display: block;
-    margin: 10px auto 0;
+    margin: 0 auto;
     stroke: currentColor;
     stroke-width: 4;
     stroke-linecap: round;
@@ -120,11 +221,55 @@ nav {
 }
 
 .vidas {
-    margin-bottom: 10px;
+    margin: 4px 0 8px;
+    color: var(--texto-suave);
 }
 
+/* PALAVRA: um sublinhado por letra, com espaço entre eles */
+.palavra {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    min-height: 56px;
+    margin: 8px 0 20px;
+    --largura: clamp(26px, 7vw, 42px);
+}
+
+.palavra.longa {
+    gap: 6px;
+    --largura: clamp(20px, 6vw, 36px);
+}
+
+.espaco {
+    width: var(--largura);
+    height: calc(var(--largura) * 1.35);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border-bottom: 4px solid var(--espaco-linha);
+    border-radius: 2px;
+    font-size: calc(var(--largura) * 0.85);
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.espaco.aberto {
+    animation: aparecer .25s ease-out;
+}
+
+.espaco.faltou {
+    color: #f50f00;
+}
+
+@keyframes aparecer {
+    from { transform: translateY(6px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+/* TECLADO COM PROFUNDIDADE */
 .teclado {
-    max-width: 640px;
+    max-width: 680px;
     margin: 0 auto;
 }
 
@@ -135,37 +280,57 @@ nav {
 }
 
 .letras {
-    font-size: 1em;
     width: 3em;
-    height: 2.5em;
-    margin: .3em;
-    padding: .3em;
+    height: 3em;
+    margin: .3em .25em .55em;
+    font-size: 1em;
+    font-weight: 700;
+    font-family: inherit;
+    color: var(--tecla-texto);
+    background: linear-gradient(var(--tecla-face), var(--tecla-face-baixo));
+    border: 1px solid #0003;
+    border-radius: 10px;
+    box-shadow:
+        inset 0 1px 0 #fff9,
+        0 5px 0 var(--tecla-lado),
+        0 8px 12px var(--sombra);
     cursor: pointer;
-    background-color: #fff;
-    color: #000;
-    border: 1px solid #767676;
-    box-shadow: 0 5px 0 var(--destaque);
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 70ms ease-out, box-shadow 70ms ease-out, filter .15s;
 }
 
+.letras:hover:not(:disabled) {
+    filter: brightness(1.06);
+}
+
+/* Afunda ao apertar (mouse, toque ou teclado físico) */
+.letras:active:not(:disabled),
+.letras.pressionada {
+    transform: translateY(4px);
+    box-shadow:
+        inset 0 1px 0 #fff6,
+        0 1px 0 var(--tecla-lado),
+        0 2px 4px var(--sombra);
+}
+
+/* Tecla já usada fica meio afundada */
 .letras:disabled {
     cursor: default;
-}
-
-.letras:active:not(:disabled) {
-    position: relative;
-    box-shadow: none;
-    top: 5px;
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--tecla-lado);
 }
 
 /* Acerto e erro não dependem só da cor: ganham também um símbolo */
 .letras.certa {
-    background-color: green;
+    --tecla-lado: #0b5d1e;
+    background: linear-gradient(#22a447, #188a39);
     color: #fff;
 }
 
 .letras.errada {
-    background-color: red;
+    --tecla-lado: #7d0a0a;
+    background: linear-gradient(#e53935, #c62828);
     color: #fff;
     text-decoration: line-through;
 }
@@ -173,70 +338,87 @@ nav {
 .letras.certa::after { content: " ✓"; }
 .letras.errada::after { content: " ✗"; }
 
-.detalhes {
-    padding: 5px;
-    margin-bottom: 10px;
-    font-size: 2em;
-}
-
-#quantLetra {
-    letter-spacing: 2px;
-    word-break: break-word;
-}
-
-h1 {
-    letter-spacing: 4px;
-}
-
+/* RESULTADO */
 #defeatWin {
-    display: none;
-    font-size: 4em;
+    margin: 4px 0 8px;
+}
+
+.resultado-titulo {
+    font-size: clamp(2.2em, 9vw, 4em);
+    font-weight: 800;
     letter-spacing: 1px;
 }
 
-#comeca {
-    margin-top: 20px;
-    background: var(--destaque);
-    color: var(--texto);
-    border: none;
-    box-shadow: 0 5px 0 var(--destaque-sombra);
-    padding: 10px;
-    letter-spacing: 5px;
-    cursor: pointer;
+.vitoria .resultado-titulo { color: #10c98f; }
+.derrota .resultado-titulo { color: #f50f00; }
+
+.resultado-detalhe {
+    font-size: 18px;
+    margin-top: 4px;
 }
 
-#comeca:active {
-    position: relative;
+/* BOTÃO START */
+.btn-comeca {
+    margin-top: 16px;
+    padding: 12px 24px;
+    font-size: 24px;
+    font-family: inherit;
+    letter-spacing: 5px;
+    color: var(--texto);
+    background: var(--destaque);
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 5px 0 var(--destaque-sombra);
+    cursor: pointer;
+    transition: transform 70ms ease-out, box-shadow 70ms ease-out;
+}
+
+.btn-comeca:active {
+    transform: translateY(5px);
     box-shadow: none;
-    top: 5px;
 }
 
 .dica {
     max-width: 600px;
-    margin: 20px auto 0;
+    margin: 24px auto 0;
     font-size: 14px;
+    color: var(--texto-suave);
 }
 
 /* RESPONSIVO */
 @media (max-width: 611px) {
-    #defeatWin {
-        font-size: 2.5em;
+    .letras {
+        width: 2.45em;
+        height: 2.9em;
+        margin: .25em .15em .5em;
     }
 
-    .letras {
-        width: 2.4em;
-        margin: .2em;
+    .logo {
+        font-size: 16px;
+        letter-spacing: 2px;
+    }
+
+    .timer {
+        font-size: 15px;
+        padding: 3px 8px;
+    }
+
+    .icone-btn {
+        width: 40px;
+        height: 40px;
     }
 }
 
-@media (max-width: 303px) {
-    .logo {
-        font-size: 18px;
+@media (max-width: 360px) {
+    .letras {
+        width: 2.15em;
+        font-size: .95em;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     * {
         transition: none !important;
+        animation: none !important;
     }
 }

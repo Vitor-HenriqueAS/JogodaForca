@@ -3,75 +3,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Segurança: só carrega arquivos do próprio site e bloqueia scripts inline, plugins e envio de formulários -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Jogo da Forca</title>
-    <meta name="description" content="Jogo da Forca em HTML, CSS e JavaScript: descubra a palavra antes de completar a forca ou de o tempo acabar. Com acentos, temas e teclado físico.">
+    <meta name="description" content="Jogo da Forca em HTML, CSS e JavaScript: mais de 300 palavras em 8 temas, com acentos, teclado físico e tema claro ou escuro.">
 
     <meta property="og:type" content="website">
     <meta property="og:title" content="Jogo da Forca">
     <meta property="og:description" content="Descubra a palavra antes de completar a forca ou de o tempo acabar.">
     <meta property="og:url" content="https://vitor-henriqueas.github.io/JogodaForca/">
 
-    <!-- Aplica o tema salvo antes da primeira pintura, para a tela não piscar -->
-    <script>
-        document.documentElement.dataset.theme = localStorage.getItem("forca:tema") || "escuro"
-    </script>
-
+    <script src="src/js/tema.js"></script>
     <link rel="stylesheet" href="src/css/style.css">
     <link rel="icon" href="src/imagens/favicon.ico" type="image/x-icon">
+    <script src="src/js/palavras.js" defer></script>
     <script src="src/js/script.js" defer></script>
 </head>
 <body>
 
     <header class="navbar">
         <nav id="nav">
-            <a class="logo" href="index.html">Jogo da Forca</a>
+            <h1 class="logo"><a href="index.html">Jogo da Forca</a></h1>
 
-            <ul class="nav-list">
-                <li id="timer" title="Preste Atenção no Tempo" aria-label="Tempo restante">03:00</li>
-            </ul>
+            <div class="nav-acoes">
+                <p id="timer" class="timer" title="Preste atenção no tempo" aria-label="Tempo restante">03:00</p>
+                <button type="button" id="som" class="icone-btn" aria-pressed="true" aria-label="Som das teclas">
+                    <span aria-hidden="true">🔊</span>
+                </button>
+                <button type="button" id="temaToggle" class="icone-btn" aria-label="Ativar tema claro">
+                    <img class="icone-sol" src="src/imagens/sol.png" alt="" width="28" height="28">
+                    <img class="icone-lua" src="src/imagens/lua.png" alt="" width="28" height="28">
+                </button>
+            </div>
         </nav>
     </header>
 
     <main class="jogo">
-        <button type="button" class="lightDark" data-tema="claro" aria-label="Tema claro" aria-pressed="false">
-            <img src="src/imagens/sol.png" alt="" width="32" height="32">
-        </button>
-        <button type="button" class="lightDark" data-tema="escuro" aria-label="Tema escuro" aria-pressed="true">
-            <img src="src/imagens/lua.png" alt="" width="32" height="32">
-        </button>
+        <!-- TEMA: fica em destaque, antes da palavra -->
+        <section class="tema-card" aria-labelledby="temaRotulo">
+            <p id="temaRotulo" class="tema-rotulo">Tema da palavra</p>
+            <h2 class="tema-nome">
+                <span id="temaIcone" class="tema-icone" aria-hidden="true">❔</span>
+                <span id="tema">Aperte START</span>
+            </h2>
+            <p id="tamanho" class="tema-info">Uma palavra será sorteada entre 8 temas</p>
+        </section>
 
-        <h6>O TEMA É:</h6>
-        <h1 id="tema" class="detalhes"></h1>
+        <div class="tabuleiro">
+            <!-- FORCA: as partes do boneco aparecem a cada erro -->
+            <svg id="forca" viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="Forca: 6 vidas restantes">
+                <g class="estrutura">
+                    <line x1="10" y1="145" x2="80" y2="145" />
+                    <line x1="30" y1="145" x2="30" y2="10" />
+                    <line x1="30" y1="10" x2="85" y2="10" />
+                    <line x1="85" y1="10" x2="85" y2="28" />
+                </g>
+                <circle class="parte" cx="85" cy="40" r="12" />
+                <line class="parte" x1="85" y1="52" x2="85" y2="95" />
+                <line class="parte" x1="85" y1="62" x2="68" y2="80" />
+                <line class="parte" x1="85" y1="62" x2="102" y2="80" />
+                <line class="parte" x1="85" y1="95" x2="70" y2="122" />
+                <line class="parte" x1="85" y1="95" x2="100" y2="122" />
+            </svg>
+            <p class="vidas">Vidas: <span id="vidas">6</span></p>
+        </div>
 
-        <!-- FORCA: as partes do boneco aparecem a cada erro -->
-        <svg id="forca" viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="Forca: 6 vidas restantes">
-            <g class="estrutura">
-                <line x1="10" y1="145" x2="80" y2="145" />
-                <line x1="30" y1="145" x2="30" y2="10" />
-                <line x1="30" y1="10" x2="85" y2="10" />
-                <line x1="85" y1="10" x2="85" y2="28" />
-            </g>
-            <circle class="parte" cx="85" cy="40" r="12" />
-            <line class="parte" x1="85" y1="52" x2="85" y2="95" />
-            <line class="parte" x1="85" y1="62" x2="68" y2="80" />
-            <line class="parte" x1="85" y1="62" x2="102" y2="80" />
-            <line class="parte" x1="85" y1="95" x2="70" y2="122" />
-            <line class="parte" x1="85" y1="95" x2="100" y2="122" />
-        </svg>
-        <p class="vidas">Vidas: <span id="vidas">6</span></p>
-
-        <h4 id="quantLetra" class="detalhes" aria-hidden="true"></h4>
+        <!-- PALAVRA: um espaço sublinhado por letra -->
+        <div id="quantLetra" class="palavra" aria-hidden="true"></div>
         <p id="anuncio" class="sr-only" aria-live="polite"></p>
 
-        <div id="defeatWin" role="status">
-            <h1></h1>
-            <h6></h6>
+        <div id="defeatWin" role="status" hidden>
+            <p class="resultado-titulo"></p>
+            <p class="resultado-detalhe"></p>
         </div>
 
         <!-- O teclado é gerado pelo script.js -->
         <div id="teclado" class="teclado" aria-label="Teclado"></div>
 
-        <button type="button" id="comeca" class="detalhes" title="Boa Sorte !">START</button>
+        <button type="button" id="comeca" class="btn-comeca" title="Boa sorte!">START</button>
         <p class="dica">Dá para jogar pelo teclado do computador. As letras com acento aparecem ao escolher a letra sem acento: A revela Á, Ã e Â, e C revela Ç.</p>
     </main>
 </body>
