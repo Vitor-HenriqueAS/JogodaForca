@@ -1,16 +1,23 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR" data-theme="escuro">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jogo da Forca</title>
+    <meta name="description" content="Jogo da Forca em HTML, CSS e JavaScript: descubra a palavra antes de completar a forca ou de o tempo acabar. Com acentos, temas e teclado físico.">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Jogo da Forca">
+    <meta property="og:description" content="Descubra a palavra antes de completar a forca ou de o tempo acabar.">
+    <meta property="og:url" content="https://vitor-henriqueas.github.io/JogodaForca/">
+
+    <!-- Aplica o tema salvo antes da primeira pintura, para a tela não piscar -->
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem("forca:tema") || "escuro"
+    </script>
 
     <link rel="stylesheet" href="src/css/style.css">
-    <link rel="stylesheet" href="src/css/reset.css">
-    <link rel="stylesheet" href="src/css/responsivo.css">
-    
-    <link rel="shortcut icon" href="src/imagens/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="src/imagens/favicon.ico" type="image/x-icon">
     <script src="src/js/script.js" defer></script>
 </head>
 <body>
@@ -20,79 +27,52 @@
             <a class="logo" href="index.html">Jogo da Forca</a>
 
             <ul class="nav-list">
-                <li id="timer" title="Preste Atenção no Tempo">03:00</li>
+                <li id="timer" title="Preste Atenção no Tempo" aria-label="Tempo restante">03:00</li>
             </ul>
         </nav>
     </header>
 
-    <div class="jogo">
-        <img src="src/imagens/sol.png" class="lightDark" id="sol" onclick="lightDark(this.id)" title="Tema Claro">
-        <img src="src/imagens/lua.png" class="lightDark" id="lua" onclick="lightDark(this.id)" title="Tema Escuro">
+    <main class="jogo">
+        <button type="button" class="lightDark" data-tema="claro" aria-label="Tema claro" aria-pressed="false">
+            <img src="src/imagens/sol.png" alt="" width="32" height="32">
+        </button>
+        <button type="button" class="lightDark" data-tema="escuro" aria-label="Tema escuro" aria-pressed="true">
+            <img src="src/imagens/lua.png" alt="" width="32" height="32">
+        </button>
 
         <h6>O TEMA É:</h6>
         <h1 id="tema" class="detalhes"></h1>
 
-        <img src="src/imagens/vida.png" class="vida" id="v1" title="Sua Vida !">
-        <img src="src/imagens/vida.png" class="vida" id="v2" title="Sua Vida !">
-        <img src="src/imagens/vida.png" class="vida" id="v3" title="Sua Vida !">
-        <img src="src/imagens/vida.png" class="vida" id="v4" title="Sua Vida !">
-        <img src="src/imagens/vida.png" class="vida" id="v5" title="Sua Vida !">
-        <img src="src/imagens/vida.png" class="vida" id="v6" title="Sua Vida !">
+        <!-- FORCA: as partes do boneco aparecem a cada erro -->
+        <svg id="forca" viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="Forca: 6 vidas restantes">
+            <g class="estrutura">
+                <line x1="10" y1="145" x2="80" y2="145" />
+                <line x1="30" y1="145" x2="30" y2="10" />
+                <line x1="30" y1="10" x2="85" y2="10" />
+                <line x1="85" y1="10" x2="85" y2="28" />
+            </g>
+            <circle class="parte" cx="85" cy="40" r="12" />
+            <line class="parte" x1="85" y1="52" x2="85" y2="95" />
+            <line class="parte" x1="85" y1="62" x2="68" y2="80" />
+            <line class="parte" x1="85" y1="62" x2="102" y2="80" />
+            <line class="parte" x1="85" y1="95" x2="70" y2="122" />
+            <line class="parte" x1="85" y1="95" x2="100" y2="122" />
+        </svg>
+        <p class="vidas">Vidas: <span id="vidas">6</span></p>
 
-        <h4 id="quantLetra" class="detalhes"></h4>
+        <h4 id="quantLetra" class="detalhes" aria-hidden="true"></h4>
+        <p id="anuncio" class="sr-only" aria-live="polite"></p>
 
-        <div id="defeatWin">
+        <div id="defeatWin" role="status">
             <h1></h1>
             <h6></h6>
         </div>
 
-        <div class="keyboard">
-            <input type="button" value="Q" class="letras" id="q" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="W" class="letras" id="w" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="E" class="letras" id="e" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard-cell"></div>
-            <input type="button" value="R" class="letras" id="r" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="T" class="letras" id="t" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard"></div>
-            <input type="button" value="Y" class="letras" id="y" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard-cell"></div>
-            <input type="button" value="U" class="letras" id="u" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="I" class="letras" id="i" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="O" class="letras" id="o" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard-cell"></div>
-            <input type="button" value="P" class="letras" id="p" onclick="letra(this.value,this.id)" disabled>
-        </div>
-        <div class="keyboard">
-            <input type="button" value="A" class="letras" id="a" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="S" class="letras" id="s" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard-cell"></div>
-            <input type="button" value="D" class="letras" id="d" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="F" class="letras" id="f" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="G" class="letras" id="g" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard-cell"></div>
-            <div class="mobile-keyboard"></div>
-            <input type="button" value="H" class="letras" id="h" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="J" class="letras" id="j" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="K" class="letras" id="k" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard-cell"></div>
-            <input type="button" value="L" class="letras" id="l" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="Ç" class="letras" id="ç" onclick="letra(this.value,this.id)" disabled>
-        </div>
-        <div class="keyboard">
-            <input type="button" value="Z" class="letras" id="z" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard-cell"></div>
-            <input type="button" value="X" class="letras" id="x" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="C" class="letras" id="c" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="V" class="letras" id="v" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard-cell"></div>
-            <input type="button" value="B" class="letras" id="b" onclick="letra(this.value,this.id)" disabled>
-            <div class="mobile-keyboard"></div>
-            <input type="button" value="N" class="letras" id="n" onclick="letra(this.value,this.id)" disabled>
-            <input type="button" value="M" class="letras" id="m" onclick="letra(this.value,this.id)" disabled>
-        </div>
-        <br>
-        <button onclick="comeca()" id="comeca" class="detalhes" title="Boa Sorte !">START</button>
-        <p><strong>OBS : </strong>As palavras não possuem acentuação</p>
-    </div>
+        <!-- O teclado é gerado pelo script.js -->
+        <div id="teclado" class="teclado" aria-label="Teclado"></div>
+
+        <button type="button" id="comeca" class="detalhes" title="Boa Sorte !">START</button>
+        <p class="dica">Dá para jogar pelo teclado do computador. As letras com acento aparecem ao escolher a letra sem acento: A revela Á, Ã e Â, e C revela Ç.</p>
+    </main>
 </body>
 </html>
