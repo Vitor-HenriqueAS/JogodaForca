@@ -21,6 +21,8 @@
     --hover-icone: #ffffff1f;
     --tema-fundo: #f5c518;
     --tema-texto: #1c1c1f;
+    --tema-cor: #f5c518;
+    --chip-borda: #ffffff40;
     --espaco-linha: #fff;
     /* teclas */
     --tecla-face: #f4f4f7;
@@ -40,6 +42,8 @@
     --hover-icone: #0000001a;
     --tema-fundo: #1d3f7a;
     --tema-texto: #fff;
+    --tema-cor: #1d3f7a;
+    --chip-borda: #1d3f7a55;
     --espaco-linha: #0d1b2a;
     --tecla-face: #ffffff;
     --tecla-face-baixo: #eef2fa;
@@ -156,13 +160,14 @@ nav {
 
 /* TEMA EM DESTAQUE */
 .tema-card {
-    display: inline-flex;
+    display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    min-width: min(100%, 320px);
-    padding: 14px 24px 16px;
-    border-radius: 16px;
+    gap: 8px;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 14px 20px 16px;
+    border-radius: 12px;
     background: var(--superficie);
     box-shadow: 0 6px 18px var(--sombra);
 }
@@ -175,26 +180,56 @@ nav {
     color: var(--texto-suave);
 }
 
+/* Durante a partida o tema é só texto em destaque (não parece botão) */
 .tema-nome {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 18px;
-    border-radius: 999px;
-    background: var(--tema-fundo);
-    color: var(--tema-texto);
-    font-size: clamp(20px, 5vw, 30px);
+    color: var(--tema-cor);
+    font-size: clamp(22px, 6vw, 34px);
+    font-weight: 800;
     letter-spacing: 2px;
     text-transform: uppercase;
 }
 
 .tema-icone {
-    font-size: 1.1em;
+    font-size: .9em;
 }
 
 .tema-info {
     font-size: 15px;
     color: var(--texto-suave);
+}
+
+/* Antes da partida: botões para escolher o tema */
+.escolha-tema {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.chip {
+    padding: 7px 12px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--texto);
+    background: transparent;
+    border: 2px solid var(--chip-borda);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+
+.chip:hover {
+    background: var(--hover-icone);
+}
+
+.chip[aria-pressed="true"] {
+    background: var(--tema-fundo);
+    border-color: var(--tema-fundo);
+    color: var(--tema-texto);
+    font-weight: 700;
 }
 
 /* FORCA */
